@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>WebGL дизеринг · минималистичный интерфейс</title>
+    <style>
+        /* ===== минималистичная база в стиле macOS ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a0c;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: #f0f0f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 20px;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        h1 {
+            font-weight: 500;
+            font-size: 1.8rem;
+            letter-spacing: -0.02em;
+            color: #ffffff;
+            margin-bottom: 4px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        .sub {
+            font-weight: 400;
+            font-size: 0.95rem;
+            color: #989a9c;
+            margin-bottom: 24px;
+        }
+
+        .container {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: flex-start;
+            max-width: 1400px;
+            width: 100%;
+        }
+
+        .canvas-box {
+            background: transparent;
+            padding: 0;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            transition: box-shadow 0.3s ease;
+        }
+
+        canvas {
+            display: block;
+            border-radius: 20px;
+            box-shadow: 0 0 0 1px rgba(255,255,255,0.1), 0 8px 20px rgba(0,0,0,0.5);
+            width: auto;
+            height: auto;
+        }
+
+        .panel {
+            background: rgba(28,28,30,0.75);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border-radius: 22px;
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 20px;
+            width: 400px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+            color: #f0f0f0;
+            max-height: 90vh;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #4a4a50 #1c1c1e;
+        }
+
+        .panel::-webkit-scrollbar {
+            width: 8px;
+        }
+        .panel::-webkit-scrollbar-track {
+            background: #1c1c1e;
+            border-radius: 8px;
+        }
+        .panel::-webkit-scrollbar-thumb {
+            background: #4a4a50;
+            border-radius: 8px;
+            border: 2px solid #1c1c1e;
+        }
+
+        .control-group {
+            background: rgba(44,44,46,0.6);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .control-group h3 {
+            font-weight: 500;
+            font-size: 1rem;
+            color: #ffffff;
+            margin: 0 0 14px 0;
+            letter-spacing: -0.01em;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 8px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: #c4c4c6;
+            margin-top: 12px;
+            margin-bottom: 4px;
+        }
+
+        .value-display {
+            font-family: 'SF Mono', 'Menlo', monospace;
+            background: rgba(0,0,0,0.3);
+            padding: 2px 10px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            color: #ffffff;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        input[type=range] {
+            width: 100%;
+            height: 5px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 5px;
+            -webkit-appearance: none;
+            appearance: none;
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+            border: 2px solid rgba(255,255,255,0.8);
+            cursor: pointer;
+            transition: transform 0.1s;
+            margin-top: -6.5px;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: #f0f0f0;
+        }
+        input[type=range]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            background: #ffffff;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.8);
+            cursor: pointer;
+        }
+        input[type=range]::-moz-range-track {
+            background: rgba(255,255,255,0.1);
+            height: 5px;
+            border-radius: 5px;
+        }
+
+        select, input[type=number], input[type=color] {
+            background: rgba(30,30,32,0.9);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 8px 12px;
+            color: #ffffff;
+            font-size: 0.9rem;
+            width: 100%;
+            margin: 5px 0;
+            outline: none;
+            transition: border 0.2s, box-shadow 0.2s;
+            -webkit-appearance: none;
+            appearance: none;
+            font-family: inherit;
+        }
+        select {
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>');
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 16px;
+        }
+        select:hover, input[type=number]:hover, input[type=color]:hover {
+            border-color: rgba(255,255,255,0.3);
+        }
+        select:focus, input[type=number]:focus, input[type=color]:focus {
+            border-color: #5e9eff;
+            box-shadow: 0 0 0 3px rgba(94,158,255,0.3);
+        }
+
+        /* кастомный цветной квадрат для инпута цвета (единообразие) */
+        input[type=color] {
+            padding: 4px;
+            height: 42px;
+            cursor: pointer;
+        }
+        input[type=color]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type=color]::-webkit-color-swatch {
+            border: none;
+            border-radius: 8px;
+        }
+        input[type=color]::-moz-color-swatch {
+            border: none;
+            border-radius: 8px;
+        }
+
+        .color-list {
+            max-height: 300px;
+            overflow-y: auto;
+            padding-right: 5px;
+            margin-bottom: 12px;
+            scrollbar-width: thin;
+            scrollbar-color: #4a4a50 #1c1c1e;
+        }
+        .color-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        .color-list::-webkit-scrollbar-track {
+            background: #1c1c1e;
+            border-radius: 6px;
+        }
+        .color-list::-webkit-scrollbar-thumb {
+            background: #4a4a50;
+            border-radius: 6px;
+        }
+
+        .color-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            background: rgba(58,58,64,0.5);
+            border-radius: 40px;
+            padding: 4px 8px;
+            margin-bottom: 6px;
+            border: 1px solid rgba(255,255,255,0.05);
+            backdrop-filter: blur(5px);
+        }
+        .color-index {
+            width: 28px;
+            text-align: center;
+            color: #c4c4c6;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        .color-row input[type=color] {
+            flex: 1;
+            min-width: 0;
+            padding: 2px;
+            height: 36px;
+            background: transparent;
+            border: none;
+            margin: 0;
+        }
+        .color-row input[type=number] {
+            width: 70px;
+            text-align: center;
+            background: rgba(20,20,22,0.9);
+            border-radius: 30px;
+            padding: 6px 4px;
+            border: 1px solid rgba(255,255,255,0.1);
+            margin: 0;
+        }
+        .color-row button {
+            flex: 0 0 32px;
+            height: 32px;
+            padding: 0;
+            font-size: 1rem;
+            background: rgba(72,72,78,0.8);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+            font-weight: 300;
+        }
+        .color-row button:hover:not(:disabled) {
+            background: #5e5e68;
+        }
+        .color-row button:disabled {
+            opacity: 0.3;
+            cursor: default;
+        }
+
+        button {
+            background: rgba(94,94,102,0.8);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 40px;
+            padding: 8px 16px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            color: white;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            flex: 1;
+            text-align: center;
+        }
+        button:hover {
+            background: rgba(120,120,130,0.9);
+        }
+        button:active {
+            transform: scale(0.98);
+        }
+        .row-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        .color-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 14px 0 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: #d0d0d2;
+        }
+        .checkbox-label input[type=checkbox] {
+            width: 18px;
+            height: 18px;
+            border-radius: 6px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            -webkit-appearance: none;
+            appearance: none;
+            cursor: pointer;
+            transition: background 0.2s;
+            position: relative;
+        }
+        .checkbox-label input[type=checkbox]:checked {
+            background: #5e9eff;
+            border-color: #5e9eff;
+        }
+        .checkbox-label input[type=checkbox]:checked::after {
+            content: '';
+            position: absolute;
+            left: 5px;
+            top: 2px;
+            width: 5px;
+            height: 9px;
+            border: solid white;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
+
+        .param-hint {
+            font-size: 0.75rem;
+            color: #989a9c;
+            margin-top: 4px;
+            letter-spacing: 0.2px;
+        }
+
+        footer {
+            margin-top: 30px;
+            color: #5a5a62;
+            font-size: 0.8rem;
+        }
+
+        @media (max-width: 900px) {
+            .container { gap: 16px; }
+            .panel { width: 360px; }
+        }
+    </style>
+</head>
+<body>
+    <h1>ДИЗЕРИНГ · 15 ЦВЕТОВ</h1>
+    <div class="sub">минималистичный интерфейс, полный контроль</div>
+    <div class="container">
+        <div class="canvas-box">
+            <canvas id="glCanvas" width="600" height="600"></canvas>
+        </div>
+        <div class="panel">
+            <div class="control-group">
+                <h3>Форма</h3>
+                <select id="shapeSelect">
+                    <option value="0">Шум (simplex)</option>
+                    <option value="1" selected>Волна (wave)</option>
+                    <option value="2">Круги (ripple)</option>
+                    <option value="3">Завихрение (swirl)</option>
+                    <option value="4">Сфера (3D)</option>
+                </select>
+            </div>
+
+            <div class="control-group" id="waveParams">
+                <h3>Параметры волны</h3>
+                <div class="slider-label">
+                    <span>Высота</span>
+                    <span class="value-display" id="waveAmpVal">1.0</span>
+                </div>
+                <input type="range" id="waveAmp" min="0.2" max="2.5" value="1.0" step="0.01">
+                <div class="slider-label">
+                    <span>Случайность</span>
+                    <span class="value-display" id="waveRandVal">0.5</span>
+                </div>
+                <input type="range" id="waveRand" min="0.0" max="1.5" value="0.5" step="0.01">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="waveAutoColor"> Автономные цвета
+                </label>
+            </div>
+
+            <div class="control-group" id="rippleParams" style="display: none;">
+                <h3>Параметры кругов</h3>
+                <div class="slider-label">
+                    <span>Масштаб</span>
+                    <span class="value-display" id="rippleScaleVal">2.5</span>
+                </div>
+                <input type="range" id="rippleScale" min="1.0" max="5.0" value="2.5" step="0.1">
+            </div>
+
+            <div class="control-group" id="swirlParams" style="display: none;">
+                <h3>Завихрение</h3>
+                <div class="param-hint">без дополнительных параметров</div>
+            </div>
+
+            <div class="control-group" id="sphereParams" style="display: none;">
+                <h3>Параметры сферы</h3>
+                <div class="slider-label">
+                    <span>Масштаб</span>
+                    <span class="value-display" id="sphereScaleVal">1.2</span>
+                </div>
+                <input type="range" id="sphereScale" min="0.5" max="2.5" value="1.2" step="0.05">
+                <div class="slider-label">
+                    <span>Вращение X</span>
+                    <span class="value-display" id="sphereSpeedXVal">0.0</span>
+                </div>
+                <input type="range" id="sphereSpeedX" min="-2.0" max="2.0" value="0.0" step="0.05">
+                <div class="slider-label">
+                    <span>Вращение Y</span>
+                    <span class="value-display" id="sphereSpeedYVal">0.0</span>
+                </div>
+                <input type="range" id="sphereSpeedY" min="-2.0" max="2.0" value="0.0" step="0.05">
+                <div class="slider-label">
+                    <span>Вращение Z</span>
+                    <span class="value-display" id="sphereSpeedZVal">0.0</span>
+                </div>
+                <input type="range" id="sphereSpeedZ" min="-2.0" max="2.0" value="0.0" step="0.05">
+            </div>
+
+            <div class="control-group">
+                <h3>Дизеринг</h3>
+                <select id="ditherSelect">
+                    <option value="2" selected>Байер 2x2</option>
+                    <option value="3">Байер 4x4</option>
+                    <option value="4">Байер 8x8</option>
+                    <option value="6">Шахматный</option>
+                </select>
+                <div class="slider-label">
+                    <span>Размер пикселя</span>
+                    <span class="value-display" id="pixelSizeVal">4</span>
+                </div>
+                <input type="range" id="pixelSize" min="1" max="20" value="4" step="1">
+                <div class="slider-label">
+                    <span>Сила дизеринга</span>
+                    <span class="value-display" id="ditherStrengthVal">0.7</span>
+                </div>
+                <input type="range" id="ditherStrength" min="0.0" max="1.2" value="0.7" step="0.01">
+            </div>
+
+            <div class="control-group">
+                <h3>Палитра · вес</h3>
+                <div class="color-list" id="colorList"></div>
+                <div class="color-actions">
+                    <button id="addColorBtn">Добавить</button>
+                    <button id="removeColorBtn">Удалить</button>
+                </div>
+                <div class="param-hint">вес — ширина диапазона цвета</div>
+            </div>
+
+            <div class="control-group">
+                <h3>Анимация</h3>
+                <div class="slider-label">
+                    <span>Скорость</span>
+                    <span class="value-display" id="speedVal">0.8</span>
+                </div>
+                <input type="range" id="speed" min="0" max="2" value="0.8" step="0.01">
+                <div class="row-buttons">
+                    <button id="toggleBtn">Пауза</button>
+                    <button id="resetBtn">Сброс</button>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>Размер холста</h3>
+                <div style="display: flex; gap: 8px;">
+                    <input type="number" id="canvasW" value="600" min="200" max="1200" step="10" style="flex:1;">
+                    <input type="number" id="canvasH" value="600" min="200" max="1200" step="10" style="flex:1;">
+                </div>
+                <button id="applySizeBtn" style="margin-top: 8px;">Применить</button>
+            </div>
+            <button id="randomizeBtn">Случайный пресет</button>
+        </div>
+    </div>
+    <footer>дизайн: минимализм · macOS · единый стиль</footer>
+
+    <script>
+        // (JS полностью идентичен предыдущему ответу, но для краткости можно оставить ссылку,
+        // однако мы должны включить его сюда, так как это полный документ)
+        (function() {
+            const canvas = document.getElementById('glCanvas');
+            const gl = canvas.getContext('webgl2');
+            if (!gl) {
+                alert('WebGL2 не поддерживается');
+                throw new Error('WebGL2 required');
+            }
+
+            function hexToRgba(hex) {
+                let r = 0, g = 0, b = 0;
+                if (hex.length === 7) {
+                    r = parseInt(hex.substring(1,3), 16) / 255;
+                    g = parseInt(hex.substring(3,5), 16) / 255;
+                    b = parseInt(hex.substring(5,7), 16) / 255;
+                } else if (hex.length === 4) {
+                    r = parseInt(hex[1]+hex[1], 16) / 255;
+                    g = parseInt(hex[2]+hex[2], 16) / 255;
+                    b = parseInt(hex[3]+hex[3], 16) / 255;
+                }
+                return [r, g, b, 1.0];
+            }
+
+            function rotateX(v, angle) {
+                const cos = Math.cos(angle);
+                const sin = Math.sin(angle);
+                return [
+                    v[0],
+                    v[1] * cos - v[2] * sin,
+                    v[1] * sin + v[2] * cos
+                ];
+            }
+            function rotateY(v, angle) {
+                const cos = Math.cos(angle);
+                const sin = Math.sin(angle);
+                return [
+                    v[0] * cos + v[2] * sin,
+                    v[1],
+                    -v[0] * sin + v[2] * cos
+                ];
+            }
+            function rotateZ(v, angle) {
+                const cos = Math.cos(angle);
+                const sin = Math.sin(angle);
+                return [
+                    v[0] * cos - v[1] * sin,
+                    v[0] * sin + v[1] * cos,
+                    v[2]
+                ];
+            }
+            function normalize(v) {
+                const len = Math.sqrt(v[0]*v[0] + v[1]*v[1] + v[2]*v[2]);
+                return [v[0]/len, v[1]/len, v[2]/len];
+            }
+
+            const vertexSrc = `#version 300 es
+                precision highp float;
+                layout(location = 0) in vec2 aPos;
+                void main() {
+                    gl_Position = vec4(aPos, 0.0, 1.0);
+                }
+            `;
+
+            const fragmentSrc = `#version 300 es
+                precision highp float;
+                out vec4 outColor;
+                uniform float uTime;
+                uniform vec2 uResolution;
+                uniform vec4 uColors[15];
+                uniform int uColorCount;
+                uniform float uThresholds[14];
+                uniform int uShape;
+                uniform int uDither;
+                uniform float uPixelSize;
+                uniform float uParam1;
+                uniform float uParam2;
+                uniform bool uWaveAutoColor;
+                uniform float uDitherStrength;
+                uniform vec3 uLightDir;
+                uniform float uSphereScale;
+
+                const float PI = 3.14159265359;
+                const float TWO_PI = 6.28318530718;
+
+                float hash21(vec2 p) {
+                    p = fract(p * vec2(0.3183099, 0.3678794)) + 0.1;
+                    p += dot(p, p + 19.19);
+                    return fract(p.x * p.y);
+                }
+
+                vec3 permute(vec3 x) { return mod(((x*34.0)+1.0)*x, 289.0); }
+                float snoise(vec2 v) {
+                    const vec4 C = vec4(0.211324865405187, 0.366025403784439,
+                                         -0.577350269189626, 0.024390243902439);
+                    vec2 i = floor(v + dot(v, C.yy));
+                    vec2 x0 = v - i + dot(i, C.xx);
+                    vec2 i1;
+                    i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+                    vec4 x12 = x0.xyxy + C.xxzz;
+                    x12.xy -= i1;
+                    i = mod(i, 289.0);
+                    vec3 p = permute( permute( i.y + vec3(0.0, i1.y, 1.0 )) + i.x + vec3(0.0, i1.x, 1.0 ));
+                    vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
+                    m = m*m;
+                    m = m*m;
+                    vec3 x = 2.0 * fract(p * C.www) - 1.0;
+                    vec3 h = abs(x) - 0.5;
+                    vec3 ox = floor(x + 0.5);
+                    vec3 a0 = x - ox;
+                    m *= 1.79284291400159 - 0.85373472095314 * (a0*a0 + h*h);
+                    vec3 g;
+                    g.x = a0.x * x0.x + h.x * x0.y;
+                    g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+                    return 130.0 * dot(m, g);
+                }
+
+                float getShape(vec2 uv, float t, float colorPhase) {
+                    uv -= 0.5;
+                    float val = 0.0;
+
+                    if (uShape == 0) {
+                        uv *= 3.0;
+                        float n = 0.5 + 0.5 * snoise(uv + vec2(0.0, 0.3*t));
+                        n += 0.5 + 0.5 * snoise(uv*2.0 + vec2(0.0, 0.32*t));
+                        val = smoothstep(0.3, 0.9, n*0.5);
+                    }
+                    else if (uShape == 1) {
+                        uv *= 4.0;
+                        float amp = uParam1;
+                        float randPhase = uParam2;
+                        float timeShift = uWaveAutoColor ? colorPhase : 0.0;
+                        float phaseShift = snoise(vec2(uv.x*0.5, (t+timeShift)*0.5)) * randPhase;
+                        float wave = cos(0.5*uv.x - 2.0*(t+timeShift) + phaseShift) * sin(1.5*uv.x + (t+timeShift)) * (0.75 + 0.25*cos(3.0*(t+timeShift)));
+                        val = 1.0 - smoothstep(-amp, amp, uv.y + wave*amp);
+                    }
+                    else if (uShape == 2) {
+                        float scale = uParam1;
+                        uv *= scale;
+                        float dist = length(uv);
+                        float waves = sin(pow(dist, 1.7)*7.0 - 3.0*t) * 0.5 + 0.5;
+                        val = waves;
+                    }
+                    else if (uShape == 3) {
+                        uv *= 1.5;
+                        float l = length(uv);
+                        float angle = 6.0 * atan(uv.y, uv.x) + 4.0 * t;
+                        float twist = 1.2;
+                        float offset = pow(l, -twist) + angle / TWO_PI;
+                        float mid = smoothstep(0.0, 1.0, pow(l, twist));
+                        val = mix(0.0, fract(offset), mid);
+                    }
+                    else if (uShape == 4) {
+                        uv *= uSphereScale;
+                        float d = 1.0 - pow(length(uv), 2.0);
+                        if (d > 0.0) {
+                            vec3 pos = vec3(uv.x, uv.y, sqrt(d));
+                            val = 0.5 + 0.5 * dot(uLightDir, pos);
+                        } else {
+                            val = 0.0;
+                        }
+                    }
+                    return clamp(val, 0.0, 1.0);
+                }
+
+                float ditherCorrection(vec2 fragCoord, float raw) {
+                    vec2 dp = fragCoord / uPixelSize;
+                    ivec2 ip = ivec2(mod(floor(dp), 8.0));
+                    float d = 0.0;
+                    if (uDither == 2) {
+                        int idx = (ip.y%2)*2 + (ip.x%2);
+                        float b2[4] = float[](0.0, 0.5, 0.75, 0.25);
+                        d = b2[idx] - 0.5;
+                    } else if (uDither == 3) {
+                        int idx = (ip.y%4)*4 + (ip.x%4);
+                        float b4[16] = float[](
+                            0.0, 0.5, 0.125, 0.625,
+                            0.75, 0.25, 0.875, 0.375,
+                            0.1875, 0.6875, 0.0625, 0.5625,
+                            0.9375, 0.4375, 0.8125, 0.3125
+                        );
+                        d = b4[idx] - 0.5;
+                    } else if (uDither == 4) {
+                        int idx = (ip.y%8)*8 + (ip.x%8);
+                        float b8[64] = float[](
+                            0.0,0.5,0.125,0.625,0.03125,0.53125,0.15625,0.65625,
+                            0.75,0.25,0.875,0.375,0.78125,0.28125,0.90625,0.40625,
+                            0.1875,0.6875,0.0625,0.5625,0.21875,0.71875,0.09375,0.59375,
+                            0.9375,0.4375,0.8125,0.3125,0.96875,0.46875,0.84375,0.34375,
+                            0.046875,0.546875,0.171875,0.671875,0.015625,0.515625,0.140625,0.640625,
+                            0.796875,0.296875,0.921875,0.421875,0.765625,0.265625,0.890625,0.390625,
+                            0.234375,0.734375,0.109375,0.609375,0.203125,0.703125,0.078125,0.578125,
+                            0.984375,0.484375,0.859375,0.359375,0.953125,0.453125,0.828125,0.328125
+                        );
+                        d = b8[idx] - 0.5;
+                    } else if (uDither == 6) {
+                        ivec2 p = ivec2(floor(dp));
+                        if (((p.x + p.y) & 1) == 0) d = 0.3; else d = -0.3;
+                    }
+                    return d * uDitherStrength;
+                }
+
+                void main() {
+                    vec2 fragCoord = gl_FragCoord.xy;
+                    vec2 uv = fragCoord / uResolution.xy;
+
+                    vec2 pixUv = floor(fragCoord / uPixelSize) * uPixelSize / uResolution.xy;
+                    pixUv += 0.5 * uPixelSize / uResolution.xy;
+
+                    float baseShape = getShape(pixUv, uTime, 0.0);
+                    float dither = ditherCorrection(fragCoord, baseShape);
+                    float value = baseShape + dither;
+                    value = clamp(value, 0.0, 1.0);
+
+                    int numColors = uColorCount;
+                    if (numColors < 1) numColors = 1;
+
+                    int selectedIdx = 0;
+                    if (numColors > 1) {
+                        if (uShape == 1 && uWaveAutoColor) {
+                            float thresholds[14];
+                            for (int j = 0; j < numColors-1; j++) {
+                                float shift = 0.15 * sin(uTime * 1.5 + float(j+1) * 2.0);
+                                thresholds[j] = clamp(uThresholds[j] + shift, 0.02, 0.98);
+                            }
+                            selectedIdx = 0;
+                            for (int j = 0; j < numColors-1; j++) {
+                                if (value > thresholds[j]) {
+                                    selectedIdx = j+1;
+                                } else {
+                                    break;
+                                }
+                            }
+                        } else {
+                            selectedIdx = 0;
+                            for (int j = 0; j < numColors-1; j++) {
+                                if (value > uThresholds[j]) {
+                                    selectedIdx = j+1;
+                                } else {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    outColor = uColors[selectedIdx];
+                }
+            `;
+
+            function compileShader(gl, type, src) {
+                const s = gl.createShader(type);
+                gl.shaderSource(s, src);
+                gl.compileShader(s);
+                if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+                    console.error(gl.getShaderInfoLog(s));
+                    gl.deleteShader(s);
+                    return null;
+                }
+                return s;
+            }
+
+            const vs = compileShader(gl, gl.VERTEX_SHADER, vertexSrc);
+            const fs = compileShader(gl, gl.FRAGMENT_SHADER, fragmentSrc);
+            const prog = gl.createProgram();
+            gl.attachShader(prog, vs);
+            gl.attachShader(prog, fs);
+            gl.linkProgram(prog);
+            if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+                console.error(gl.getProgramInfoLog(prog));
+            }
+            gl.useProgram(prog);
+
+            const vertices = new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]);
+            const vbo = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+            gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+            const aPos = gl.getAttribLocation(prog, 'aPos');
+            gl.enableVertexAttribArray(aPos);
+            gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+            const locTime = gl.getUniformLocation(prog, 'uTime');
+            const locRes = gl.getUniformLocation(prog, 'uResolution');
+            const locColors = gl.getUniformLocation(prog, 'uColors');
+            const locColorCount = gl.getUniformLocation(prog, 'uColorCount');
+            const locThresholds = gl.getUniformLocation(prog, 'uThresholds');
+            const locShape = gl.getUniformLocation(prog, 'uShape');
+            const locDither = gl.getUniformLocation(prog, 'uDither');
+            const locPixSize = gl.getUniformLocation(prog, 'uPixelSize');
+            const locParam1 = gl.getUniformLocation(prog, 'uParam1');
+            const locParam2 = gl.getUniformLocation(prog, 'uParam2');
+            const locWaveAutoColor = gl.getUniformLocation(prog, 'uWaveAutoColor');
+            const locDitherStrength = gl.getUniformLocation(prog, 'uDitherStrength');
+            const locLightDir = gl.getUniformLocation(prog, 'uLightDir');
+            const locSphereScale = gl.getUniformLocation(prog, 'uSphereScale');
+
+            let anim = true;
+            let timeOffset = performance.now() / 1000;
+            let speed = 0.8;
+            let pixSize = 4;
+            let shapeIdx = 1;
+            let ditherIdx = 2;
+            let waveAutoColor = false;
+            let ditherStrength = 0.7;
+            let waveAmp = 1.0, waveRand = 0.5;
+            let rippleScale = 2.5;
+            let sphereScale = 1.2;
+            let sphereSpeedX = 0.0, sphereSpeedY = 0.0, sphereSpeedZ = 0.0;
+
+            let colors = ['#1a1a2e', '#4a9eff', '#ff9f6e', '#f4f4f4'];
+            let weights = [1.0, 1.0, 1.0, 1.0];
+            let w = 600, h = 600;
+
+            function setSize(w_, h_) {
+                w = w_; h = h_;
+                canvas.width = w; canvas.height = h;
+                gl.viewport(0, 0, w, h);
+            }
+            setSize(w, h);
+
+            function computeThresholds() {
+                const n = colors.length;
+                if (n < 2) return [];
+                const total = weights.slice(0, n).reduce((a, b) => a + b, 0);
+                const thresh = [];
+                let acc = 0;
+                for (let i = 0; i < n-1; i++) {
+                    acc += weights[i];
+                    thresh.push(acc / total);
+                }
+                return thresh;
+            }
+
+            function render() {
+                if (!anim) return;
+                const now = performance.now() / 1000;
+                const t = (now - timeOffset) * speed;
+
+                gl.uniform1f(locTime, t);
+                gl.uniform2f(locRes, w, h);
+                gl.uniform1i(locShape, shapeIdx);
+                gl.uniform1i(locDither, ditherIdx);
+                gl.uniform1f(locPixSize, pixSize);
+                gl.uniform1i(locColorCount, colors.length);
+                gl.uniform1i(locWaveAutoColor, waveAutoColor ? 1 : 0);
+                gl.uniform1f(locDitherStrength, ditherStrength);
+
+                const thresholds = computeThresholds();
+                if (thresholds.length > 0) {
+                    gl.uniform1fv(locThresholds, thresholds);
+                }
+
+                if (shapeIdx == 1) {
+                    gl.uniform1f(locParam1, waveAmp);
+                    gl.uniform1f(locParam2, waveRand);
+                } else if (shapeIdx == 2) {
+                    gl.uniform1f(locParam1, rippleScale);
+                } else if (shapeIdx == 4) {
+                    gl.uniform1f(locParam1, sphereScale);
+                    gl.uniform1f(locSphereScale, sphereScale);
+                    let light = [1.0, 0.8, 0.0];
+                    const angleX = sphereSpeedX * t;
+                    const angleY = sphereSpeedY * t;
+                    const angleZ = sphereSpeedZ * t;
+                    light = rotateZ(light, angleZ);
+                    light = rotateY(light, angleY);
+                    light = rotateX(light, angleX);
+                    light = normalize(light);
+                    gl.uniform3fv(locLightDir, light);
+                } else {
+                    gl.uniform1f(locParam1, 0.0);
+                    gl.uniform1f(locParam2, 0.0);
+                }
+
+                const colArray = new Array(15 * 4).fill(0);
+                colors.forEach((c, i) => {
+                    const rgba = hexToRgba(c);
+                    colArray[i*4] = rgba[0];
+                    colArray[i*4+1] = rgba[1];
+                    colArray[i*4+2] = rgba[2];
+                    colArray[i*4+3] = rgba[3];
+                });
+                gl.uniform4fv(locColors, colArray);
+
+                gl.drawArrays(gl.TRIANGLES, 0, 6);
+                requestAnimationFrame(render);
+            }
+            render();
+
+            const shapeSel = document.getElementById('shapeSelect');
+            const ditherSel = document.getElementById('ditherSelect');
+            const pixInput = document.getElementById('pixelSize');
+            const pixSpan = document.getElementById('pixelSizeVal');
+            const speedInput = document.getElementById('speed');
+            const speedSpan = document.getElementById('speedVal');
+            const toggleBtn = document.getElementById('toggleBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const widthInp = document.getElementById('canvasW');
+            const heightInp = document.getElementById('canvasH');
+            const sizeBtn = document.getElementById('applySizeBtn');
+            const randBtn = document.getElementById('randomizeBtn');
+            const ditherStrengthInput = document.getElementById('ditherStrength');
+            const ditherStrengthVal = document.getElementById('ditherStrengthVal');
+
+            const waveParamsDiv = document.getElementById('waveParams');
+            const rippleParamsDiv = document.getElementById('rippleParams');
+            const swirlParamsDiv = document.getElementById('swirlParams');
+            const sphereParamsDiv = document.getElementById('sphereParams');
+
+            const waveAmpInput = document.getElementById('waveAmp');
+            const waveAmpVal = document.getElementById('waveAmpVal');
+            const waveRandInput = document.getElementById('waveRand');
+            const waveRandVal = document.getElementById('waveRandVal');
+            const waveAutoCheck = document.getElementById('waveAutoColor');
+            const rippleScaleInput = document.getElementById('rippleScale');
+            const rippleScaleVal = document.getElementById('rippleScaleVal');
+
+            const sphereScaleInput = document.getElementById('sphereScale');
+            const sphereScaleVal = document.getElementById('sphereScaleVal');
+            const sphereSpeedXInput = document.getElementById('sphereSpeedX');
+            const sphereSpeedXVal = document.getElementById('sphereSpeedXVal');
+            const sphereSpeedYInput = document.getElementById('sphereSpeedY');
+            const sphereSpeedYVal = document.getElementById('sphereSpeedYVal');
+            const sphereSpeedZInput = document.getElementById('sphereSpeedZ');
+            const sphereSpeedZVal = document.getElementById('sphereSpeedZVal');
+
+            const colorListDiv = document.getElementById('colorList');
+            const addColorBtn = document.getElementById('addColorBtn');
+            const removeColorBtn = document.getElementById('removeColorBtn');
+
+            function renderColorInputs() {
+                colorListDiv.innerHTML = '';
+                colors.forEach((col, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'color-row';
+                    row.innerHTML = `
+                        <span class="color-index">${idx+1}</span>
+                        <input type="color" class="color-picker" data-index="${idx}" value="${col}">
+                        <input type="number" class="weight-input" data-index="${idx}" value="${weights[idx]}" step="0.1" min="0.1" max="10">
+                        <button class="move-up" ${idx === 0 ? 'disabled' : ''} data-index="${idx}">↑</button>
+                        <button class="move-down" ${idx === colors.length-1 ? 'disabled' : ''} data-index="${idx}">↓</button>
+                    `;
+                    colorListDiv.appendChild(row);
+                });
+
+                document.querySelectorAll('.color-picker').forEach(picker => {
+                    picker.addEventListener('input', e => {
+                        const idx = parseInt(e.target.dataset.index);
+                        colors[idx] = e.target.value;
+                    });
+                });
+                document.querySelectorAll('.weight-input').forEach(inp => {
+                    inp.addEventListener('input', e => {
+                        const idx = parseInt(e.target.dataset.index);
+                        weights[idx] = parseFloat(e.target.value) || 1.0;
+                    });
+                });
+                document.querySelectorAll('.move-up').forEach(btn => {
+                    btn.addEventListener('click', e => {
+                        const idx = parseInt(e.target.dataset.index);
+                        if (idx > 0) {
+                            [colors[idx-1], colors[idx]] = [colors[idx], colors[idx-1]];
+                            [weights[idx-1], weights[idx]] = [weights[idx], weights[idx-1]];
+                            renderColorInputs();
+                        }
+                    });
+                });
+                document.querySelectorAll('.move-down').forEach(btn => {
+                    btn.addEventListener('click', e => {
+                        const idx = parseInt(e.target.dataset.index);
+                        if (idx < colors.length-1) {
+                            [colors[idx], colors[idx+1]] = [colors[idx+1], colors[idx]];
+                            [weights[idx], weights[idx+1]] = [weights[idx+1], weights[idx]];
+                            renderColorInputs();
+                        }
+                    });
+                });
+            }
+
+            addColorBtn.addEventListener('click', () => {
+                if (colors.length < 15) {
+                    colors.push('#ffffff');
+                    weights.push(1.0);
+                    renderColorInputs();
+                }
+            });
+            removeColorBtn.addEventListener('click', () => {
+                if (colors.length > 1) {
+                    colors.pop();
+                    weights.pop();
+                    renderColorInputs();
+                }
+            });
+            renderColorInputs();
+
+            function updateParamVisibility() {
+                const s = shapeIdx;
+                waveParamsDiv.style.display = (s == 1) ? 'block' : 'none';
+                rippleParamsDiv.style.display = (s == 2) ? 'block' : 'none';
+                swirlParamsDiv.style.display = (s == 3) ? 'block' : 'none';
+                sphereParamsDiv.style.display = (s == 4) ? 'block' : 'none';
+            }
+
+            shapeSel.addEventListener('change', e => {
+                shapeIdx = parseInt(e.target.value);
+                updateParamVisibility();
+            });
+
+            waveAmpInput.addEventListener('input', e => {
+                waveAmp = parseFloat(e.target.value);
+                waveAmpVal.textContent = waveAmp.toFixed(2);
+            });
+            waveRandInput.addEventListener('input', e => {
+                waveRand = parseFloat(e.target.value);
+                waveRandVal.textContent = waveRand.toFixed(2);
+            });
+            waveAutoCheck.addEventListener('change', e => {
+                waveAutoColor = e.target.checked;
+            });
+            rippleScaleInput.addEventListener('input', e => {
+                rippleScale = parseFloat(e.target.value);
+                rippleScaleVal.textContent = rippleScale.toFixed(1);
+            });
+
+            sphereScaleInput.addEventListener('input', e => {
+                sphereScale = parseFloat(e.target.value);
+                sphereScaleVal.textContent = sphereScale.toFixed(2);
+            });
+            sphereSpeedXInput.addEventListener('input', e => {
+                sphereSpeedX = parseFloat(e.target.value);
+                sphereSpeedXVal.textContent = sphereSpeedX.toFixed(2);
+            });
+            sphereSpeedYInput.addEventListener('input', e => {
+                sphereSpeedY = parseFloat(e.target.value);
+                sphereSpeedYVal.textContent = sphereSpeedY.toFixed(2);
+            });
+            sphereSpeedZInput.addEventListener('input', e => {
+                sphereSpeedZ = parseFloat(e.target.value);
+                sphereSpeedZVal.textContent = sphereSpeedZ.toFixed(2);
+            });
+
+            ditherSel.addEventListener('change', e => ditherIdx = parseInt(e.target.value));
+            pixInput.addEventListener('input', e => {
+                pixSize = parseInt(e.target.value);
+                pixSpan.textContent = pixSize;
+            });
+            speedInput.addEventListener('input', e => {
+                speed = parseFloat(e.target.value);
+                speedSpan.textContent = speed.toFixed(2);
+            });
+            ditherStrengthInput.addEventListener('input', e => {
+                ditherStrength = parseFloat(e.target.value);
+                ditherStrengthVal.textContent = ditherStrength.toFixed(2);
+            });
+
+            toggleBtn.addEventListener('click', () => {
+                anim = !anim;
+                toggleBtn.textContent = anim ? 'Пауза' : 'Старт';
+                if (anim) {
+                    timeOffset = performance.now() / 1000 - (performance.now()/1000 - timeOffset);
+                    render();
+                }
+            });
+
+            resetBtn.addEventListener('click', () => {
+                timeOffset = performance.now() / 1000;
+            });
+
+            sizeBtn.addEventListener('click', () => {
+                const nw = parseInt(widthInp.value);
+                const nh = parseInt(heightInp.value);
+                if (nw > 0 && nh > 0) setSize(nw, nh);
+            });
+
+            randBtn.addEventListener('click', () => {
+                shapeIdx = Math.floor(Math.random() * 5);
+                const ditherOptions = [2,3,4,6];
+                ditherIdx = ditherOptions[Math.floor(Math.random() * ditherOptions.length)];
+                pixSize = 1 + Math.floor(Math.random() * 15);
+                speed = 0.3 + Math.random() * 1.5;
+                waveAmp = 0.5 + Math.random() * 2.0;
+                waveRand = 0.2 + Math.random() * 1.3;
+                ditherStrength = 0.3 + Math.random() * 0.9;
+                rippleScale = 1.5 + Math.random() * 3.5;
+                waveAutoColor = Math.random() > 0.5;
+
+                sphereScale = 0.8 + Math.random() * 1.5;
+                sphereSpeedX = (Math.random() * 4.0) - 2.0;
+                sphereSpeedY = (Math.random() * 4.0) - 2.0;
+                sphereSpeedZ = (Math.random() * 4.0) - 2.0;
+
+                const numCol = 2 + Math.floor(Math.random() * 14);
+                colors = [];
+                weights = [];
+                for (let i=0; i<numCol; i++) {
+                    colors.push('#' + Math.floor(Math.random()*16777215).toString(16).padStart(6,'0'));
+                    weights.push(0.5 + Math.random() * 2.0);
+                }
+
+                shapeSel.value = shapeIdx;
+                ditherSel.value = ditherIdx;
+                pixInput.value = pixSize;
+                pixSpan.textContent = pixSize;
+                speedInput.value = speed;
+                speedSpan.textContent = speed.toFixed(2);
+                waveAmpInput.value = waveAmp;
+                waveAmpVal.textContent = waveAmp.toFixed(2);
+                waveRandInput.value = waveRand;
+                waveRandVal.textContent = waveRand.toFixed(2);
+                waveAutoCheck.checked = waveAutoColor;
+                ditherStrengthInput.value = ditherStrength;
+                ditherStrengthVal.textContent = ditherStrength.toFixed(2);
+                rippleScaleInput.value = rippleScale;
+                rippleScaleVal.textContent = rippleScale.toFixed(1);
+                sphereScaleInput.value = sphereScale;
+                sphereScaleVal.textContent = sphereScale.toFixed(2);
+                sphereSpeedXInput.value = sphereSpeedX;
+                sphereSpeedXVal.textContent = sphereSpeedX.toFixed(2);
+                sphereSpeedYInput.value = sphereSpeedY;
+                sphereSpeedYVal.textContent = sphereSpeedY.toFixed(2);
+                sphereSpeedZInput.value = sphereSpeedZ;
+                sphereSpeedZVal.textContent = sphereSpeedZ.toFixed(2);
+
+                renderColorInputs();
+                updateParamVisibility();
+            });
+
+            updateParamVisibility();
+        })();
+    </script>
+</body>
+</html>
